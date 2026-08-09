@@ -109,46 +109,79 @@ plt.close()
 print("Chart 2 saved")
 
 # -----------------------------------------------
-# CHART 3: Revenue Concentration
+# CHART 3: Revenue Concentration — FIXED
+# Shows BOTH customer % and revenue % side by side
+# This makes the Pareto finding immediately visible
 # -----------------------------------------------
 
-revenue_by_segment = rfm.groupby("Segment")["Monetary"].sum()
-revenue_by_segment = revenue_by_segment.reindex(segment_order)
+segment_counts = rfm["Segment"].value_counts().reindex(segment_order)
+revenue_by_segment = rfm.groupby("Segment")["Monetary"].sum().reindex(segment_order)
+
+total_customers = len(rfm)
 total_revenue = revenue_by_segment.sum()
 
-fig, ax = plt.subplots(figsize=(10, 6))
+customer_pct = (segment_counts / total_customers * 100)
+revenue_pct = (revenue_by_segment / total_revenue * 100)
 
-bars = ax.bar(
-    revenue_by_segment.index,
-    revenue_by_segment.values,
-    color=[segment_colors[s] for s in revenue_by_segment.index],
+x = range(len(segment_order))
+width = 0.35
+
+fig, ax = plt.subplots(figsize=(12, 7))
+
+bars1 = ax.bar(
+    [i - width/2 for i in x],
+    customer_pct.values,
+    width,
+    label="% of Customers",
+    color=[segment_colors[s] for s in segment_order],
+    alpha=0.6,
     edgecolor="white"
 )
 
-for bar, value in zip(bars, revenue_by_segment.values):
-    pct = value / total_revenue * 100
+bars2 = ax.bar(
+    [i + width/2 for i in x],
+    revenue_pct.values,
+    width,
+    label="% of Revenue",
+    color=[segment_colors[s] for s in segment_order],
+    alpha=1.0,
+    edgecolor="white"
+)
+
+for bar, value in zip(bars1, customer_pct.values):
     ax.text(
         bar.get_x() + bar.get_width() / 2,
-        bar.get_height() + total_revenue * 0.005,
-        f"£{value:,.0f}\n({pct:.1f}%)",
+        bar.get_height() + 0.5,
+        f"{value:.1f}%",
         ha="center", va="bottom",
-        fontsize=10, fontweight="bold"
+        fontsize=9, fontweight="bold", color="gray"
+    )
+
+for bar, value in zip(bars2, revenue_pct.values):
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        bar.get_height() + 0.5,
+        f"{value:.1f}%",
+        ha="center", va="bottom",
+        fontsize=9, fontweight="bold"
     )
 
 ax.set_title(
-    "Total Revenue by Customer Segment\n"
-    "Champions generate majority of revenue despite being 29.6% of customers",
+    "Customer Share vs Revenue Share by Segment\n"
+    "Champions = 29.6% of customers but 80.8% of revenue",
     fontsize=14, fontweight="bold"
 )
 ax.set_xlabel("Segment", fontsize=12)
-ax.set_ylabel("Total Revenue (£)", fontsize=12)
-ax.yaxis.set_major_formatter(
-    mticker.FuncFormatter(lambda x, p: f"£{x:,.0f}"))
-
+ax.set_ylabel("Percentage (%)", fontsize=12)
+ax.set_xticks(list(x))
+ax.set_xticklabels(segment_order, fontsize=11)
+ax.legend(fontsize=11)
+ax.set_ylim(0, 95)
 plt.tight_layout()
 plt.savefig(os.path.join(output_dir, "chart3_revenue.png"),
             dpi=150, bbox_inches="tight")
 plt.close()
+print("Chart 3 saved")
 print("Chart 3 saved")
 
 # -----------------------------------------------
